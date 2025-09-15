@@ -1,87 +1,281 @@
-# Administrative-divisions-of-China
+# Nginx SSE 长连接最佳配置方案
 
-[![code style](https://img.shields.io/badge/code%20style-standard-brightgreen.svg)](http://standardjs.com/)
-[![npm](https://img.shields.io/npm/v/china-division.svg)](https://www.npmjs.com/package/china-division)
-[![downloads](https://img.shields.io/npm/dt/china-division.svg)](https://www.npmjs.com/package/china-division)
-[![license](https://img.shields.io/badge/license-WTFPL%20--%20Do%20What%20the%20Fuck%20You%20Want%20to%20Public%20License-green.svg)](https://raw.githubusercontent.com/modood/Administrative-divisions-of-China/master/LICENSE)
+这是一套完整的、安全可靠、简单好用的 Nginx 配置 SSE（Server-Sent Events）长连接解决方案。
 
-中华人民共和国行政区划（五级）：省级、地级、县级、乡级和村级。
+## 🚀 方案特点
 
-## 数据来源
+- **安全可靠**: 包含 CORS、DDoS 防护、连接限制等安全措施
+- **高性能**: 优化的缓冲、超时和连接保持设置
+- **简单易用**: 开箱即用的配置文件和示例代码
+- **生产就绪**: 包含监控、日志、错误处理等生产环境必需功能
 
-*   国家统计局：
-    * [中华人民共和国国家统计局-统计用区划和城乡划分代码](http://www.stats.gov.cn/sj/tjbz/qhdm/)
-    * [中华人民共和国国家统计局-统计用区划代码和城乡划分代码编制规则](http://www.stats.gov.cn/sj/tjbz/gjtjbz/202302/t20230213_1902741.html)
-*   本项目已更新至：
-    * [2023年统计用区划代码和城乡划分代码（截止时间：2023-06-30，发布时间：2023-09-11）](http://www.stats.gov.cn/sj/tjbz/tjyqhdmhcxhfdm/2023/index.html)
+## 📁 文件结构
 
-## 数据下载
+```
+/workspace/
+├── nginx-sse.conf          # 主要的 Nginx SSE 配置文件
+├── nginx-security.conf     # 安全配置补充文件
+├── backend-example.js      # Node.js SSE 后端示例
+├── client-example.html     # 前端测试页面
+└── README.md              # 使用说明（本文件）
+```
 
-| 文件列表                     | JSON | CSV |
-|:-----------------------------|:-----|:----|
-| 省级（省份、直辖市、自治区） | [provinces.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/provinces.json) | [provinces.csv](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/provinces.csv) |
-| 地级（城市）                 | [cities.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/cities.json) | [cities.csv](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/cities.csv) |
-| 县级（区县）                 | [areas.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/areas.json) | [areas.csv](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/areas.csv) |
-| 乡级（乡镇、街道）           | [streets.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/streets.json) | [streets.csv](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/streets.csv) |
-| 村级（村委会、居委会）       | [villages.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/villages.json) | [villages.csv](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/villages.csv) |
+## 🔧 快速部署
 
-| 文件列表                                    | 普通 | 带编码 |
-|:--------------------------------------------|:-----|:-------|
-| “省份、城市” 二级联动数据                   | [pc.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/pc.json) | [pc-code.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/pc-code.json) |
-| “省份、城市、区县” 三级联动数据             | [pca.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/pca.json) | [pca-code.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/pca-code.json) |
-| “省份、城市、区县、乡镇” 四级联动数据       | [pcas.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/pcas.json) | [pcas-code.json](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/pcas-code.json) |
-| “省份、城市、区县、乡镇、村庄” 五级联动数据 | - | - |
+### 1. 安装 Nginx
 
-> 提示：需要打包下载全部文件，请看 [Releases](https://github.com/modood/Administrative-divisions-of-China/releases)。
+```bash
+# Ubuntu/Debian
+sudo apt update && sudo apt install nginx
 
-## 数据库支持
+# CentOS/RHEL
+sudo yum install nginx
+# 或 (较新版本)
+sudo dnf install nginx
 
-目前本项目数据保存在 sqlite3，数据文件下载：[data.sqlite](https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/data.sqlite)。
+# macOS
+brew install nginx
+```
 
-可以自己将数据迁移到其他数据库管理系统中（MySQL, Oracle, MSSQL 等）。
+### 2. 配置 Nginx
 
-**省级数据预览**
+```bash
+# 备份原配置
+sudo cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.backup
 
-| code | name           |
-|:-----|:---------------|
-| 13   | 河北省         |
-| 14   | 山西省         |
-| 15   | 内蒙古自治区   |
-| 45   | 广西壮族自治区 |
+# 使用我们的配置
+sudo cp nginx-sse.conf /etc/nginx/sites-available/sse-site
+sudo ln -s /etc/nginx/sites-available/sse-site /etc/nginx/sites-enabled/
 
-**地级数据预览**
+# 可选：使用安全配置补充
+sudo cp nginx-security.conf /etc/nginx/conf.d/
+```
 
-| code | name       | provinceCode |
-|:-----|:-----------|:-------------|
-| 1301 | 石家庄市   | 13           |
-| 1401 | 太原市     | 14           |
-| 1525 | 锡林郭勒盟 | 15           |
-| 4503 | 桂林市     | 45           |
+### 3. 修改配置文件
 
-**县级数据预览**
+编辑 `/etc/nginx/sites-available/sse-site`：
 
-| code   | name     | cityCode | provinceCode |
-|:-------|:---------|:---------|:-------------|
-| 130111 | 栾城区   | 1301     | 13           |
-| 140121 | 清徐县   | 1401     | 14           |
-| 152527 | 太仆寺旗 | 1525     | 15           |
-| 450305 | 七星区   | 4503     | 45           |
+```nginx
+# 修改以下内容为你的实际值
+server_name your-domain.com;                    # 改为你的域名
+ssl_certificate /path/to/your/cert.pem;         # SSL 证书路径
+ssl_certificate_key /path/to/your/key.pem;      # SSL 私钥路径
 
-**乡级数据预览**
+# 后端服务器地址
+upstream backend_servers {
+    server 127.0.0.1:3000;  # 改为你的后端服务地址
+}
+```
 
-| code      | name           | areaCode | cityCode | provinceCode |
-|:----------|:---------------|:---------|:---------|:-------------|
-| 130111200 | 南高乡         | 130111   | 1301     | 13           |
-| 140121102 | 东于镇         | 140121   | 1401     | 14           |
-| 152527201 | 贡宝拉格苏木   | 152527   | 1525     | 15           |
-| 450305004 | 漓东街道办事处 | 450305   | 4503     | 45           |
+### 4. 启动后端服务
 
-**村级数据预览**
+```bash
+# 安装 Node.js 依赖（如果需要）
+npm init -y
 
-| code         | name           | streetCode | areaCode | cityCode | provinceCode |
-|:-------------|:---------------|:-----------|:---------|:---------|:-------------|
-| 130111200201 | 南高村委会     | 130111200  | 130111   | 1301     | 13           |
-| 140121102001 | 东于社区居委会 | 140121102  | 140121   | 1401     | 14           |
-| 152527201206 | 敦达乌苏嘎查   | 152527201  | 152527   | 1525     | 15           |
-| 450305004006 | 横塘社区       | 450305004  | 450305   | 4503     | 45           |
+# 启动示例后端
+node backend-example.js
+```
 
+### 5. 启动 Nginx
+
+```bash
+# 测试配置
+sudo nginx -t
+
+# 启动/重启 Nginx
+sudo systemctl restart nginx
+sudo systemctl enable nginx
+```
+
+### 6. 测试连接
+
+在浏览器中打开 `client-example.html` 或访问你配置的域名，测试 SSE 连接。
+
+## 📊 配置说明
+
+### 核心 SSE 配置
+
+```nginx
+location /api/sse {
+    # 关键设置：禁用缓冲
+    proxy_buffering off;
+    proxy_cache off;
+    
+    # SSE 必需头部
+    add_header Content-Type 'text/event-stream';
+    add_header Cache-Control 'no-cache, no-store, must-revalidate';
+    add_header Connection 'keep-alive';
+    
+    # 超时设置
+    proxy_read_timeout 300s;
+    keepalive_timeout 300s;
+}
+```
+
+### 安全特性
+
+1. **连接限制**: 防止单个 IP 过多连接
+2. **CORS 配置**: 安全的跨域设置
+3. **DDoS 防护**: 请求频率限制
+4. **SSL/TLS**: 强制 HTTPS 加密
+5. **安全头部**: 防 XSS、点击劫持等
+
+### 性能优化
+
+1. **连接保持**: 长连接复用
+2. **负载均衡**: 支持多后端服务器
+3. **缓存策略**: 静态资源缓存，SSE 禁用缓存
+4. **压缩设置**: 合理的 gzip 配置
+
+## 🔍 监控和调试
+
+### 日志位置
+
+```bash
+# 错误日志
+tail -f /var/log/nginx/sse_error.log
+
+# 访问日志
+tail -f /var/log/nginx/sse_access.log
+```
+
+### 健康检查
+
+```bash
+# 检查后端健康状态
+curl http://localhost:3000/health
+
+# 检查 Nginx 状态
+curl -I http://your-domain.com/health
+```
+
+### 连接测试
+
+```bash
+# 测试 SSE 连接
+curl -H "Accept: text/event-stream" http://your-domain.com/api/sse
+
+# 发送广播消息
+curl -X POST http://your-domain.com/api/broadcast \
+  -H "Content-Type: application/json" \
+  -d '{"type":"test","data":{"message":"Hello SSE!"}}'
+```
+
+## ⚙️ 高级配置
+
+### 自定义连接限制
+
+```nginx
+# 调整连接数限制
+limit_conn_zone $binary_remote_addr zone=sse_conn_limit:10m;
+limit_conn sse_conn_limit 10;  # 每IP最多10个连接
+```
+
+### 认证集成
+
+```nginx
+# JWT 认证示例
+location /api/sse {
+    auth_request /auth;  # 认证端点
+    # ... 其他配置
+}
+
+location = /auth {
+    internal;
+    proxy_pass http://auth-service/validate;
+}
+```
+
+### 地理位置限制
+
+```nginx
+# 限制特定国家/地区
+geo $allowed_country {
+    default 0;
+    CN 1;  # 允许中国
+    US 1;  # 允许美国
+}
+
+server {
+    if ($allowed_country = 0) {
+        return 403;
+    }
+}
+```
+
+## 🐛 常见问题
+
+### 1. 连接立即断开
+
+**原因**: 通常是缓冲设置问题
+**解决**: 确保设置了 `proxy_buffering off`
+
+### 2. 消息延迟
+
+**原因**: 启用了 gzip 或缓存
+**解决**: 对 SSE 端点禁用 gzip 和缓存
+
+### 3. CORS 错误
+
+**原因**: 跨域配置不正确
+**解决**: 检查 `Access-Control-Allow-Origin` 设置
+
+### 4. 连接数限制
+
+**原因**: `limit_conn` 设置过低
+**解决**: 根据需求调整连接限制
+
+### 5. SSL 证书问题
+
+**原因**: 证书路径错误或过期
+**解决**: 检查证书文件和权限
+
+## 📈 性能调优
+
+### 系统级优化
+
+```bash
+# 增加文件描述符限制
+echo "* soft nofile 65535" >> /etc/security/limits.conf
+echo "* hard nofile 65535" >> /etc/security/limits.conf
+
+# 优化内核参数
+echo "net.core.somaxconn = 65535" >> /etc/sysctl.conf
+echo "net.ipv4.tcp_max_syn_backlog = 65535" >> /etc/sysctl.conf
+sysctl -p
+```
+
+### Nginx 工作进程优化
+
+```nginx
+# nginx.conf
+worker_processes auto;
+worker_connections 4096;
+worker_rlimit_nofile 65535;
+```
+
+## 🔐 安全最佳实践
+
+1. **使用 HTTPS**: 生产环境必须启用 SSL
+2. **限制连接**: 设置合理的连接数限制
+3. **认证授权**: 实现适当的身份验证
+4. **监控日志**: 定期检查访问和错误日志
+5. **更新维护**: 保持 Nginx 和系统更新
+
+## 📞 技术支持
+
+如果遇到问题，请检查：
+
+1. Nginx 错误日志: `/var/log/nginx/error.log`
+2. 后端服务日志
+3. 浏览器开发者工具网络面板
+4. 防火墙和端口设置
+
+## 📄 许可证
+
+本配置方案采用 MIT 许可证，可自由使用和修改。
+
+---
+
+**注意**: 在生产环境使用前，请根据实际需求调整配置参数，特别是域名、SSL 证书路径和后端服务器地址。
